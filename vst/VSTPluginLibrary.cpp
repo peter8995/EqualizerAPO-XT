@@ -298,7 +298,12 @@ int VSTPluginLibrary::customInitialize()
 	{
 		vst3FactoryHostContext = Steinberg::IPtr<Steinberg::FUnknown>::adopt(
 			static_cast<Steinberg::Vst::IHostApplication*>(new VST3FactoryHostContext()));
-		if (factory3->setHostContext(vst3FactoryHostContext.get()) != Steinberg::kResultOk)
+		// kNotImplemented is a valid answer: the module simply has no use for a
+		// factory-level host context (FabFilter's modules answer it without
+		// querying the context at all). The context is still detached on
+		// release, which a module that ignored it accepts.
+		const Steinberg::tresult hostContextResult = factory3->setHostContext(vst3FactoryHostContext.get());
+		if (hostContextResult != Steinberg::kResultOk && hostContextResult != Steinberg::kNotImplemented)
 			return LOADING_FAILED;
 	}
 
