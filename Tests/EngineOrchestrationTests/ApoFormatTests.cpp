@@ -12,6 +12,7 @@
 
 #include <algorithm>
 #include <cstddef>
+#include <limits>
 #include <vector>
 
 #ifndef NOMINMAX
@@ -265,6 +266,21 @@ TEST_CASE(EngineOrchestrationTests, testBlockPlanExecution)
 		"the fake engine receives and transforms the child output");
 	harness.expect(childResult.outputFlags == BUFFER_VALID,
 		"a valid processed block remains valid");
+
+	// A child that receives silent input may only flag its output silent and
+	// leave the buffer as it was. The engine must still see zeros, not the
+	// leftover (at stream start: uninitialized) samples.
+	facts.inputFlags = BUFFER_SILENT;
+	facts.hasChildApo = true;
+	facts.allowSilentBufferModification = true;
+	const apo::BlockPlan lazyChildPlan = apo::makeBlockPlan(facts, frames);
+	std::fill_n(input, frames * channels, 3.0f);
+	std::fill_n(output, frames * channels, std::numeric_limits<float>::quiet_NaN());
+	engine.inputWasZero = false;
+	auto lazyChild = [&] {childCalls++;};
+	apo::processBlock(lazyChildPlan, input, output, channels, channels, engine, lazyChild);
+	harness.expect(engine.inputWasZero,
+		"after a child APO left silent output untouched the engine receives zeros");
 
 	facts.inputFlags = BUFFER_SILENT;
 	facts.hasChildApo = false;

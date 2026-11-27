@@ -231,6 +231,18 @@ inline BlockResult processBlock(const BlockPlan& plan,
 		if (plan.processChildFirst)
 		{
 			std::forward<ChildProcessor>(processChild)();
+			// A child APO handed BUFFER_SILENT input may only flag its output
+			// silent and leave the samples untouched. At stream start the
+			// output buffer then holds uninitialized memory, and the engine
+			// below would feed it to stateful filters: a VST plugin such as
+			// Pro-Q 3 keeps a NaN in its filter state and stays mute until
+			// it is recreated. Silent input yields silence for the engine.
+			if (plan.zeroInputFirst)
+			{
+				std::fill_n(outputFrames,
+					static_cast<size_t>(plan.frameCount) * outputChannelCount,
+					static_cast<SampleT>(0));
+			}
 			engine.process(outputFrames, outputFrames, plan.frameCount);
 		}
 		else
