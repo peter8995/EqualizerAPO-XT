@@ -44,7 +44,9 @@ BOOL WINAPI DllMain(HINSTANCE hModule, DWORD dwReason, void* lpReserved)
 	if (dwReason == DLL_PROCESS_ATTACH)
 	{
 		::hModule = hModule;
-		PluginResidency::keepLoadedForProcessLifetime(true);
+		// Experiment: reload plugins per stream to test whether a resident
+		// Pro-Q 3 module goes mute after its last instance is destroyed.
+		PluginResidency::keepLoadedForProcessLifetime(false);
 	}
 
 	return TRUE;
