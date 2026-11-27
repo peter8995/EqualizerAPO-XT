@@ -281,6 +281,7 @@ TEST_CASE(EngineOrchestrationTests, testBlockPlanExecution)
 	apo::processBlock(lazyChildPlan, input, output, channels, channels, engine, lazyChild);
 	harness.expect(engine.inputWasZero,
 		"after a child APO left silent output untouched the engine receives zeros");
+	facts.allowSilentBufferModification = false;
 
 	facts.inputFlags = BUFFER_SILENT;
 	facts.hasChildApo = false;
